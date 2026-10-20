@@ -3,6 +3,7 @@ import {stationMeasurements} from './core/station-measurements.js';
 import {cwagsSpaceEntry} from './core/cwags-space-reference.js';
 import { openWalkthrough } from './ui/walkthrough.js';
 import { GenerationClient } from './core/worker-client.js';
+import { supportsCaroDiagram, diagramWarnings } from './ui/caro-diagram.js';
 import { organizations, getPack } from './orgs/registry.js';
 import { validateCourse } from './core/validator.js';
 import { evaluateCourseQuality } from './core/quality.js';
@@ -481,7 +482,7 @@ function render(loadImages=true) {
   refreshJoinedFlags(course,pack);
   if(pack.id==='ckc') course.auxiliary=pack.makeAuxiliary(course,pack);
   if(loadImages) ensureImages();
-  const results=validateCourse(course,pack);
+  const results=[...validateCourse(course,pack),...diagramWarnings(course,pack)];
   const quality=evaluateCourseQuality(course,pack);
   const problemIds=allProblemStationIds(results);
   drawCourse(canvas,course,pack,{
@@ -508,6 +509,11 @@ function render(loadImages=true) {
   renderVenueTemplates();
   updateEditButtons();
 
+  const diagramBtn=$('caroDiagramBtn');
+  diagramBtn.hidden=!supportsCaroDiagram(course,pack);
+  diagramBtn.classList.toggle('active',course.mapView==='diagram');
+  diagramBtn.setAttribute('aria-pressed',String(course.mapView==='diagram'));
+  diagramBtn.textContent=course.mapView==='diagram'?'Show sign thumbnails':'CARO diagram (prototype)';
   const setupBtn=$('setupModeBtn');
   if(setupBtn){
     setupBtn.classList.toggle('active',setupMode);
@@ -1058,6 +1064,7 @@ $('undoBtn').onclick=doUndo;
 $('redoBtn').onclick=doRedo;
 $('insertStationBtn').onclick=insertAfterSelected;
 $('deleteStationBtn').onclick=()=>selectedStationId&&removeStationById(selectedStationId);
+$('caroDiagramBtn').onclick=()=>{course.mapView=course.mapView==='diagram'?'thumbnails':'diagram';render(false);};
 $('setupModeBtn').onclick=()=>{setupMode=!setupMode;render(false);};
 $('levelChangesBtn').onclick=()=>{
   if(!lastReport) return;

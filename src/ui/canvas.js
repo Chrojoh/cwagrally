@@ -1,4 +1,5 @@
 import {workingSpaceReview} from '../core/working-space.js';
+import { supportsCaroDiagram, noviceExercise, drawNoviceSymbol, diagramRouteSegment } from './caro-diagram.js';
 import { equipmentFootprintFor, requiredTurnAt } from '../core/geometry.js';
 import { signImageUrl } from '../core/pack.js';
 
@@ -172,6 +173,7 @@ function imageFor(pack, signId) {
 export function drawCourseToContext(ctx, course, pack, box, imageCache = cache, opts = {}) {
   const { x, y, w, h } = box;
   const ring = course.ring;
+  const diagram = course.mapView === 'diagram' && supportsCaroDiagram(course, pack);
   const pad = opts.print ? 65 : 42;
   const scale = Math.min((w - pad * 2) / ring.width, (h - pad * 2) / ring.height);
   const ox = x + (w - ring.width * scale) / 2;
@@ -303,10 +305,12 @@ export function drawCourseToContext(ctx, course, pack, box, imageCache = cache, 
   });
 
   // Path line + arrows.
-  ctx.strokeStyle = '#245b9b'; ctx.fillStyle = '#245b9b'; ctx.lineWidth = opts.print ? 8 : 3;
+  ctx.strokeStyle = diagram ? '#7e8b94' : '#245b9b'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = diagram ? (opts.print?3:1.2) : (opts.print ? 8 : 3);
   for (let i = 0; i < course.nodes.length - 1; i++) {
-    const a = pt(course.nodes[i]), b = pt(course.nodes[i+1]);
+    const segment = diagram ? diagramRouteSegment(course.nodes,i) : {from:course.nodes[i],to:course.nodes[i+1]};
+    const a = pt(segment.from), b = pt(segment.to);
     const dx = b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy);
+    if(len<0.001) continue;
     const ux=dx/len, uy=dy/len;
     ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
     const mx=(a.x+b.x)/2, my=(a.y+b.y)/2, s=opts.print?22:9;
@@ -362,7 +366,8 @@ export function drawCourseToContext(ctx, course, pack, box, imageCache = cache, 
     ctx.restore();
   }
 
-  const displayLayout = buildStationDisplayLayout(course, pt, { x, y, w, h }, opts);
+  const displayLayout = diagram ? new Map() : buildStationDisplayLayout(course, pt, { x, y, w, h }, opts);
+  if(diagram){ctx.save();ctx.fillStyle='#53616c';ctx.font=(opts.print?'24':'11')+'px Arial';ctx.textAlign='left';ctx.fillText('Novice diagram prototype · symbols and paths are illustrative',x+10,y+20);ctx.restore();}
 
   // Leader lines show the true station location whenever its number/sign block
   // has been offset for readability. The course geometry itself never moves.
@@ -418,6 +423,10 @@ export function drawCourseToContext(ctx, course, pack, box, imageCache = cache, 
     }
 
     ordinal++;
+    if(diagram){
+      displayLayout.set(i,drawNoviceSymbol(ctx,noviceExercise(course.nodes,i),pt,scale,ordinal,{...opts,stationId:node.stationId,bounds:box}));
+      return;
+    }
     const display = displayLayout.get(i);
     const center = display?.center || p;
     const r = opts.print ? 28 : 12;

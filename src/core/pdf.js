@@ -1,3 +1,4 @@
+import { supportsCaroDiagram } from '../ui/caro-diagram.js';
 import { officialStationCount, stationCountLabel } from './pack.js';
 function asciiBytes(s) {
   return new TextEncoder().encode(s);
@@ -64,6 +65,7 @@ function drawWrapped(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
 }
 
 export async function exportCoursePdf({ course, pack, drawCourseToContext, imageCache, setupMode = false }) {
+  const diagram=course.mapView==='diagram' && supportsCaroDiagram(course,pack);
   const W = 3300, H = 2550; // Letter landscape at 300 dpi
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
@@ -72,7 +74,7 @@ export async function exportCoursePdf({ course, pack, drawCourseToContext, image
 
   ctx.fillStyle = '#172033';
   ctx.font = 'bold 64px Arial';
-  ctx.fillText(`${pack.name} — ${pack.levels[course.levelId].name}${setupMode?' — PHYSICAL SETUP':''}`, 120, 105);
+  ctx.fillText(`${pack.name} — ${pack.levels[course.levelId].name}${setupMode?' — PHYSICAL SETUP':diagram?' — DIAGRAM':''}`, 120, 105);
   ctx.font = '32px Arial';
   ctx.fillStyle = '#596579';
   const level=pack.levels[course.levelId];
@@ -141,7 +143,7 @@ export async function exportCoursePdf({ course, pack, drawCourseToContext, image
   const blob = new Blob([pdf], { type: 'application/pdf' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `${course.organizationId}-${course.levelId}-${setupMode?'setup':'course'}.pdf`;
+  a.download = `${course.organizationId}-${course.levelId}-${setupMode?'setup':diagram?'diagram':'course'}.pdf`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 }
