@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {cwagsExercisePath,cwagsFenceWarnings} from '../src/core/cwags-path.js';
+const pack={id:'cwags'};
+const c={ring:{width:50,height:50},nodes:[{kind:'start',x:10,y:20},{kind:'station',stationId:'a',signId:'S21',x:20,y:20}]};
+const before=JSON.stringify(c),path=cwagsExercisePath(c,pack,1);
+assert.deepEqual([path.entry.x,path.entry.y],[20,20]);
+assert.deepEqual([path.exit.x,path.exit.y],[21.5,21.5]);
+assert.equal(JSON.stringify(c),before);
+assert.equal(cwagsExercisePath(c,{id:'caro'},1),null);
+c.nodes[1].signId='S23';c.nodes[0].y=46;c.nodes[1].y=46;
+assert.ok(cwagsFenceWarnings(c,pack).length,'Full circular movement is checked, not only sign position');
+c.nodes[0].y=20;c.nodes[1].y=20;assert.equal(cwagsFenceWarnings(c,pack).length,0);
+c.nodes[1].signId='S27';assert.equal(cwagsExercisePath(c,pack,1),null);
+c.nodes[1].x=2;assert.match(cwagsFenceWarnings(c,pack)[0].details.basis,/station only/);
+assert.deepEqual(cwagsFenceWarnings(c,{id:'caro'}),[]);
+console.log('C-WAGS path exits, full-turn fence buffer, fallback scope and immutable nodes PASS');

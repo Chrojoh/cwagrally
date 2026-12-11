@@ -1,3 +1,4 @@
+import {cwagsFenceWarnings} from './cwags-path.js';
 import { distance, requiredTurnAt, segmentsCross } from './geometry.js';
 import { spacingGuidanceIssues } from './spacing.js';
 
@@ -225,7 +226,8 @@ export function evaluateCourseQuality(course, pack = null) {
   // actual equipment footprint/rule failures.
   const clear = unrelatedClearanceStats(nodes);
 
-  let workScore = 100;
+  const fenceIssues=cwagsFenceWarnings(course,pack);
+  let workScore = 100 - fenceIssues.length*8;
   const spacingIssues = spacingGuidanceIssues(course, pack);
   workScore -= spacingIssues.reduce((sum, gap) => sum + Math.min(6, (gap.target - gap.distance) * 0.8), 0);
   workScore -= clear.veryCloseStationPairs * 6;
@@ -235,6 +237,7 @@ export function evaluateCourseQuality(course, pack = null) {
   workScore = clamp(workScore);
 
   const workingFindings = [];
+  if(fenceIssues.length) workingFindings.push(`${fenceIssues.length} exercise(s) need fence working-room review; provisional 3 ft buffer around modeled movement or the sign.`);
   if (spacingIssues.length) workingFindings.push(`${spacingIssues.length} gap(s) below provisional CARO 10/15-ft design targets; allow room for the complete exercise. These are estimates, not confirmed rule violations.`);
   if (clear.veryCloseStationPairs) {
     workingFindings.push(`${clear.veryCloseStationPairs} unrelated station pair${clear.veryCloseStationPairs === 1 ? '' : 's'} are under 6 ft apart.`);

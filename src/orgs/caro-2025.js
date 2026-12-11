@@ -3179,6 +3179,14 @@ const levels = {
   }
 };
 
+// Handbook section 9.1, confirmed by December 2025 amendments p.5.
+const idRange=(a,b)=>Array.from({length:b-a+1},(_,i)=>String(a+i));
+levels.VX.quotas=[
+  {id:'advanced',label:'Advanced-level stations (either side)',min:3,signIds:[...idRange(200,223),...idRange(500,522)]},
+  {id:'excellent',label:'Excellent-level stations (either side)',min:5,signIds:[...idRange(300,320),...idRange(523,542)]},
+  {id:'halts',label:'Halt stations',min:0,max:5,signIds:[...idRange(100,109),'200','201',...idRange(208,211),'300','301','306',...idRange(409,418),'503','504',...idRange(511,515),'517','523','524','530']}
+];
+
 // Source audit: Handbook p.36 (PDF p.40), crossing diagonal loops exit
 // backward-left / backward-right, not a forward 45-degree bearing.
 signs['221'].motion.turnDelta=-135;
@@ -3197,7 +3205,7 @@ const sourceTransitions={
 };
 for(const id of ['216','217','218','219']) signs[id].requiredPrevious=['214','215'];
 signs['213'].requiredPrevious=['212'];
-signs['223'].requiredPrevious=['201','303','304','317'];
+signs['223'].requiredPrevious=['201','303','304','317','500','501','502','504','527','528','540'];
 for(const id of ['307','308','309','310']) signs[id].requiredPrevious=['306'];
 
 function makeResult(code, ok, message, details = null, severity = 'error') {
@@ -3251,6 +3259,22 @@ function caroCourseValidator(course, pack) {
     consecutiveCones
   ));
 
+  // Trial Officials Guide effective January 2026, PDF p.16: paired Call Dog signs.
+  const callDistance=[];
+  for(let i=1;i<stations.length;i++) {
+    const a=stations[i-1],b=stations[i];
+    const pair=['223','539'].includes(b.signId)&&pack.spacingGuidance.companions.some(r=>r.from.includes(a.signId)&&r.to.includes(b.signId));
+    if(!pair) continue;
+    const gap=Math.hypot(b.x-a.x,b.y-a.y);
+    if(gap<5-1e-6||gap>7+1e-6) callDistance.push({stationId:b.stationId,previousStationId:a.stationId,signId:b.signId,gap,min:5,max:7});
+  }
+  results.push(makeResult('caro:call-dog-distance',!callDistance.length,
+    callDistance.length?'Paired Call Dog signs must be 5�7 ft from their preceding exercise':'Paired Call Dog sign distances meet the 5�7 ft requirement',callDistance));
+  // Review evidence is scoped to the observed Versatility exercises, not every sign.
+  const reviewedEdges=stations.filter(n=>['V','VX'].includes(course.levelId)&&['406','410'].includes(n.signId))
+    .map(n=>({stationId:n.stationId,signId:n.signId,edge:Math.min(n.x,n.y,course.ring.width-n.x,course.ring.height-n.y)})).filter(n=>n.edge<5);
+  if(reviewedEdges.length) results.push(makeResult('caro:review-boundary',false,
+    'Review setup: allow 5 ft to the ring edge for these exercises (Julia�s map feedback)',reviewedEdges,'warning'));
   return results;
 }
 
@@ -3292,7 +3316,10 @@ const caro2025 = {
   sequenceNext: {},
   transitionRules: sourceTransitions,
   joinedPairRules: [],
-  adjacentDistanceRules: [],
+  adjacentDistanceRules: [
+    {from:['201','303','304','317'],to:['223'],min:5,max:7,label:'Paired Call Dog: 5�7 ft'},
+    {from:['500','501','502','504','527','528','540'],to:['223','539'],min:5,max:7,label:'Paired Call Dog: 5�7 ft'}
+  ],
   chainTemplates: {},
   dependentSigns: new Set(),
   customValidators: [caroCourseValidator]

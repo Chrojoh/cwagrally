@@ -18,7 +18,12 @@ export function exerciseScript(packId,signId) {
     S22:[pivot(90),{type:'move',forward:3.75,duration:1.5},pivot(-90)],
     S23:[turn(360)],S24:[turn(-360)],S30:[hold],
     S31:[pivot(-90),{type:'move',forward:3.75,duration:1.5},pivot(90)],
-    S32:[turn(45)],S33:[turn(-45)]
+    S32:[turn(45)],S33:[turn(-45)],
+    S34:[turn(225)],S35:[turn(-225)],
+    A1:[hold,pivot(-90),hold],A2:[hold,pivot(-90)],
+    A4:[hold,pivot(180)],P11:[hold,pivot(-180),hold],
+    A21:[pivot(90),{type:'move',forward:3.75,duration:1.5},pivot(-90),{type:'move',forward:3.75,duration:1.5},pivot(90)],
+    A22:[pivot(-90),{type:'move',forward:3.75,duration:1.5},pivot(90),{type:'move',forward:3.75,duration:1.5},pivot(-90)]
   };
   const steps=scripts[signId];
   return steps?{steps,duration:steps.reduce((sum,s)=>sum+s.duration,0),pace:steps.find(s=>s.type==='pace')?.pace}:null;

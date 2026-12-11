@@ -1,3 +1,4 @@
+import {cwagsFenceWarnings} from './cwags-path.js';
 import {workingSpaceWarnings} from './working-space.js';
 import { distance, equipmentPlacementConflicts, equipmentFootprintFor, pointInEquipmentFootprint, requiredTurnAt, segmentsCross, signFitsTurn } from './geometry.js';
 import { joinedConnectionFor, joinDecisionValid, maxUsesFor, quotaCount, signById, transitionRuleFor } from './rules.js';
@@ -330,7 +331,7 @@ export function validateCourse(course, pack) {
     results.push(...customResults);
   }
 
-  results.push(...workingSpaceWarnings(course,pack));
+  results.push(...workingSpaceWarnings(course,pack),...cwagsFenceWarnings(course,pack));
   return results;
 }
 

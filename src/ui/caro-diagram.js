@@ -81,6 +81,7 @@ export function diagramWarnings(course,pack) {
     if(n.kind!=='station')return;
     const m=noviceExercise(course.nodes,i);
     if(!m.cones.length)return;
+    if(m.cones.some(p=>Math.min(p.x,p.y,course.ring.width-p.x,course.ring.height-p.y)<5))details.push({stationId:n.stationId,reason:'Review illustrated cones: allow 5 ft to the ring edge (course-approval feedback; geometry is provisional)'});
     if(m.cones.some(p=>p.x<0||p.y<0||p.x>course.ring.width||p.y>course.ring.height))details.push({stationId:n.stationId,reason:'Illustrated cone positions extend outside the ring'});
     if(m.cones.some(p=>course.nodes.some((other,j)=>j!==i && other.kind!=='waypoint' && Math.hypot(other.x-p.x,other.y-p.y)<5)))details.push({stationId:n.stationId,reason:'Illustrated cones are within 5 ft of another route anchor; review the actual working path'});
   });

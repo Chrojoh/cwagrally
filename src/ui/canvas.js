@@ -1,3 +1,4 @@
+import {cwagsExercisePath} from '../core/cwags-path.js';
 import {workingSpaceReview} from '../core/working-space.js';
 import { supportsCaroDiagram, noviceExercise, drawNoviceSymbol, diagramRouteSegment } from './caro-diagram.js';
 import { equipmentFootprintFor, requiredTurnAt } from '../core/geometry.js';
@@ -304,10 +305,18 @@ export function drawCourseToContext(ctx, course, pack, box, imageCache = cache, 
     ctx.restore();
   });
 
+  // Show modeled exercise movement before connecting its exit to the next station.
+  const cwagsPaths=course.nodes.map((_,i)=>cwagsExercisePath(course,pack,i));
+  if(pack.id==='cwags'){
+    ctx.save();ctx.strokeStyle='#617787';ctx.lineWidth=opts.print?4:1.7;
+    for(const path of cwagsPaths){if(!path)continue;ctx.beginPath();path.points.forEach((p,i)=>{const q=pt(p);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);});ctx.stroke();}
+    ctx.fillStyle='#53616c';ctx.font=(opts.print?'24':'11')+'px Arial';ctx.textAlign='left';
+    ctx.fillText('Movement paths are illustrative; check working room at fences',x+10,y+20);ctx.restore();
+  }
   // Path line + arrows.
   ctx.strokeStyle = diagram ? '#7e8b94' : '#245b9b'; ctx.fillStyle = ctx.strokeStyle; ctx.lineWidth = diagram ? (opts.print?3:1.2) : (opts.print ? 8 : 3);
   for (let i = 0; i < course.nodes.length - 1; i++) {
-    const segment = diagram ? diagramRouteSegment(course.nodes,i) : {from:course.nodes[i],to:course.nodes[i+1]};
+    const segment = diagram ? diagramRouteSegment(course.nodes,i) : {from:cwagsPaths[i]?.exit||course.nodes[i],to:cwagsPaths[i+1]?.entry||course.nodes[i+1]};
     const a = pt(segment.from), b = pt(segment.to);
     const dx = b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy);
     if(len<0.001) continue;
